@@ -32,6 +32,20 @@ service cloud.firestore {
       return arr is list && arr.size() <= maxItems && (arr.size() == 0 || (arr[0] is string && arr[0].size() <= 500));
     }
 
+    function isValidAuditChangeItem(item) {
+      return item is map
+        && item.keys().hasAll(['field', 'fieldLabel', 'before', 'after'])
+        && item.keys().hasOnly(['field', 'fieldLabel', 'before', 'after'])
+        && item.field is string && item.field.size() >= 1 && item.field.size() <= 200
+        && item.fieldLabel is string && item.fieldLabel.size() >= 1 && item.fieldLabel.size() <= 300
+        && isStringBounded(item.before, 4000)
+        && isStringBounded(item.after, 4000);
+    }
+
+    function isValidAuditChangesArray(arr) {
+      return arr is list && arr.size() <= 60 && (arr.size() == 0 || isValidAuditChangeItem(arr[0]));
+    }
+
     // Validation Blueprint: UserWorkspace
     function isValidUserWorkspace(data) {
       return data.keys().hasAll(['uid', 'username', 'fullName', 'companyName', 'role', 'createdAt', 'updatedAt'])
@@ -49,7 +63,7 @@ service cloud.firestore {
     // Validation Blueprint: InventoryFormRecord
     function isValidInventoryFormRecord(data) {
       return data.keys().hasAll([
-          'id', 'ownerUid', 'ownerUsername', 'companyName', 'title', 'projectCode', 'version', 'status',
+          'id', 'ownerUid', 'ownerUsername', 'companyName', 'title', 'projectCode', 'version', 'versionNumber', 'status',
           'unvan', 'adres', 'vergiNo', 'vergiDairesi', 'mersisNo', 'telefon', 'eposta', 'faaliyet', 'departmanlar',
           'selectedPositions', 'komiteBaskani', 'komiteUyeleri', 'yetkili', 'veriSorumlusu', 'irtibat',
           'birimSecilenGorevler', 'donanim', 'yazilim', 'guvenlik', 'elektronikOlmayan', 'bulutSistemleri',
@@ -58,7 +72,7 @@ service cloud.firestore {
           'saklamaSureleri', 'periyodikImhaSuresi', 'raciTasks', 'raciValues', 'infoNote', 'createdAt', 'updatedAt'
         ])
         && data.keys().hasOnly([
-          'id', 'ownerUid', 'ownerUsername', 'companyName', 'title', 'projectCode', 'version', 'status',
+          'id', 'ownerUid', 'ownerUsername', 'companyName', 'title', 'projectCode', 'version', 'versionNumber', 'status',
           'unvan', 'adres', 'vergiNo', 'vergiDairesi', 'mersisNo', 'telefon', 'eposta', 'faaliyet', 'departmanlar',
           'selectedPositions', 'komiteBaskani', 'komiteUyeleri', 'yetkili', 'veriSorumlusu', 'irtibat',
           'birimSecilenGorevler', 'donanim', 'yazilim', 'guvenlik', 'elektronikOlmayan', 'bulutSistemleri',
@@ -74,6 +88,7 @@ service cloud.firestore {
         && data.title is string && data.title.size() >= 1 && data.title.size() <= 300
         && data.projectCode is string && data.projectCode.size() >= 1 && data.projectCode.size() <= 60
         && data.version is string && data.version.size() >= 1 && data.version.size() <= 30
+        && data.versionNumber is int && data.versionNumber >= 1 && data.versionNumber <= 100000
         && data.status in ['draft', 'review', 'finalized', 'active']
         && isStringBounded(data.unvan, 500)
         && isStringBounded(data.adres, 1000)
@@ -114,6 +129,35 @@ service cloud.firestore {
         && isStringBounded(data.infoNote, 2000)
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: AuditLogEntry
+    function isValidAuditLogEntry(data) {
+      return data.keys().hasAll([
+          'id', 'recordId', 'ownerUid', 'versionNumber', 'version', 'action',
+          'editorUid', 'editorUsername', 'editorFullName', 'editorEmail', 'editorRole',
+          'summary', 'changes', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'recordId', 'ownerUid', 'versionNumber', 'version', 'action',
+          'editorUid', 'editorUsername', 'editorFullName', 'editorEmail', 'editorRole',
+          'summary', 'changes', 'createdAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.recordId)
+        && isValidId(data.ownerUid)
+        && data.ownerUid == request.auth.uid
+        && data.versionNumber is int && data.versionNumber >= 1 && data.versionNumber <= 100000
+        && data.version is string && data.version.size() >= 1 && data.version.size() <= 30
+        && data.action in ['create', 'update', 'status_change', 'restore', 'import', 'template']
+        && isStringBounded(data.editorUid, 128)
+        && data.editorUsername is string && data.editorUsername.size() >= 1 && data.editorUsername.size() <= 150
+        && data.editorFullName is string && data.editorFullName.size() >= 1 && data.editorFullName.size() <= 150
+        && isStringBounded(data.editorEmail, 300)
+        && isStringBounded(data.editorRole, 50)
+        && data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 500
+        && isValidAuditChangesArray(data.changes)
+        && data.createdAt is timestamp;
     }
 
     // Collection: /workspaces/{userId}
@@ -157,7 +201,7 @@ service cloud.firestore {
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
         && incoming().diff(existing()).affectedKeys().hasOnly([
-          'ownerUsername', 'companyName', 'title', 'projectCode', 'version', 'status',
+          'ownerUsername', 'companyName', 'title', 'projectCode', 'version', 'versionNumber', 'status',
           'unvan', 'adres', 'vergiNo', 'vergiDairesi', 'mersisNo', 'telefon', 'eposta', 'faaliyet', 'departmanlar',
           'selectedPositions', 'komiteBaskani', 'komiteUyeleri', 'yetkili', 'veriSorumlusu', 'irtibat',
           'birimSecilenGorevler', 'donanim', 'yazilim', 'guvenlik', 'elektronikOlmayan', 'bulutSistemleri',
@@ -166,6 +210,29 @@ service cloud.firestore {
           'saklamaSureleri', 'periyodikImhaSuresi', 'raciTasks', 'raciValues', 'infoNote', 'updatedAt'
         ]);
       allow delete: if isSignedIn() && isValidId(recordId) && existing().ownerUid == request.auth.uid;
+
+      // Subcollection: /inventories/{recordId}/auditLogs/{auditId} (Append-only immutable audit trail)
+      match /auditLogs/{auditId} {
+        allow get: if isSignedIn()
+          && isValidId(recordId)
+          && isValidId(auditId)
+          && existing().ownerUid == request.auth.uid
+          && exists(/databases/$(database)/documents/inventories/$(recordId))
+          && get(/databases/$(database)/documents/inventories/$(recordId)).data.ownerUid == request.auth.uid;
+        allow list: if isSignedIn()
+          && resource.data.ownerUid == request.auth.uid;
+        allow create: if isSignedIn()
+          && isValidId(recordId)
+          && isValidId(auditId)
+          && incoming().id == auditId
+          && incoming().recordId == recordId
+          && isValidAuditLogEntry(incoming())
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/inventories/$(recordId))
+          && get(/databases/$(database)/documents/inventories/$(recordId)).data.ownerUid == request.auth.uid;
+        allow update: if false;
+        allow delete: if false;
+      }
     }
   }
 }

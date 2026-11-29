@@ -1,0 +1,133 @@
+{
+  "version": "2.0",
+  "updatedAt": "2026-11-29T14:00:54.302Z",
+  "users": [
+    {
+      "id": "usr_admin_01",
+      "username": "ahmet",
+      "email": "ahmet@novabilisim.com.tr",
+      "password": "123",
+      "fullName": "Ahmet Yılmaz (DPO)",
+      "companyName": "Nova Bilişim ve Yazılım Teknolojileri Anonim Şirketi",
+      "role": "admin",
+      "phone": "0532 111 22 33"
+    },
+    {
+      "id": "usr_medikal_02",
+      "username": "zeynep",
+      "email": "zeynep@anadolumedikal.com.tr",
+      "password": "123",
+      "fullName": "Dr. Zeynep Kaya",
+      "companyName": "Anadolu Sağlık ve Özel Hastane Hizmetleri A.Ş.",
+      "role": "admin",
+      "phone": "0533 444 55 66"
+    },
+    {
+      "id": "usr_uretim_03",
+      "username": "mehmet",
+      "email": "mehmet@marmaraendustri.com.tr",
+      "password": "123",
+      "fullName": "Mehmet Demir",
+      "companyName": "Marmara Endüstriyel Üretim ve Otomotiv San. Tic. A.Ş.",
+      "role": "admin",
+      "phone": "0542 777 88 99"
+    }
+  ],
+  "records": [
+    {
+      "id": "rec_1789769071054_t7sz8",
+      "title": "Nova Bilişim ve Yazılım Teknolojileri Anonim Şirketi.",
+      "projectCode": "PRJ-T7SZ8",
+      "companyName": "Nova Bilişim ve Yazılım Teknolojileri Anonim Şirketi",
+      "ownerUsername": "ahmet",
+      "version": "v1.0",
+      "createdAt": "2026-09-18T22:04:31.052Z",
+      "updatedAt": "2026-11-29T14:00:54.302Z",
+      "status": "draft",
+      "unvan": "Nova Bilişim ve Yazılım Teknolojileri Anonim Şirketi.",
+      "adres": "Büyükdere Cad. Maslak No:142 Plaza Kat:8 Sarıyer / İstanbul.",
+      "vergiNo": "6320984712.",
+      "vergiDairesi": "Maslak Vergi Dairesi.",
+      "mersisNo": "0632098471200001.",
+      "telefon": "0212 345 67 89.",
+      "eposta": "222222.",
+      "faaliyet": "otonotoıv.",
+      "departmanlar": "Genel Müdürlük & İcra Kurulu.; Bilgi İşlem ve IT Departmanı.; İnsan Kaynakları (İK).; Muhasebe ve Finans.; Hukuk Müşavirliği ve Mevzuat Uyum.; Satış ve Pazarlama.; Yazılım Geliştirme & Ar-Ge.; Bordro ve Özlük İşleri.; Siber Güvenlik & Bilgi Güvenliği.; KVK / Veri Koruma Ofisi (DPO).; Müşteri Hizmetleri & Çağrı Merkezi.; Satın Alma ve Tedarik Zinciri.; Kalite Güvence ve Test.; Üretim, Fabrika ve İmalat.; Operasyon ve Süreç Yönetimi.",
+      "selectedPositions": [
+        "Genel Müdür / CEO",
+        "Direktör",
+        "Teknik / IT Müdürü",
+        "İnsan Kaynakları Müdürü",
+        "Finans ve Muhasebe Müdürü",
+        "Hukuk Müşaviri / Uyum Yöneticisi",
+        "KVK Sorumlusu / DPO",
+        "Sistem ve Ağ Uzmanı"
+      ],
+      "komiteBaskani": "Genel Müdür / CEO",
+      "komiteUyeleri": [
+        "Direktör",
+        "Teknik / IT Müdürü",
+        "İnsan Kaynakları Müdürü",
+        "Finans ve Muhasebe Müdürü",
+        "Hukuk Müşaviri / Uyum Yöneticisi",
+        "KVK Sorumlusu / DPO",
+        "Sistem ve Ağ Uzmanı"
+      ],
+      "yetkili": "",
+      "veriSorumlusu": "Nova Bilişim ve Yazılım Teknolojileri Anonim Şirketi",
+      "irtibat": "",
+      "birimSecilenGorevler": {
+        "yetkiGenelMudur": [],
+        "yetkiIKMudur": [],
+        "yetkiTeknik": [
+          "Ağ, sunucu ve sistem siber güvenliğinin sağlanması.",
+          "Kayıt ortamlarının şifrelenmesi ve yedekleme mekanizmalarının işletilmesi.",
+          "5651 Sayılı Kanun gereği sistem loglarının zaman damgasıyla saklanması.",
+          "Kullanıcı yetki ve erişim matrislerinin teknik olarak uygulanması."
+        ],
+        "yetkiFinans": [
+          "Mali belge, fatura ve defterlerin 15 yıl kanuni saklanması.",
+          "Banka hesap ve IBAN verilerinin güvenliği.",
+          "Süresi dolan mali kayıtların güvenli imhasının takibi.",
+          "Finansal denetimlerde veri güvenliği standartlarının sağlanması."
+        ],
+        "yetkiHukuk": [
+          "Ticari sözleşmelerdeki KVK maddelerinin ve protokollerin hazırlanması.",
+          "Kişisel Verileri Koruma Kurulu (KVKK) ile resmi yazışmaların yürütülmesi.",
+          "İlgili kişi başvuru süreçlerinin hukuki değerlendirmesi ve yanıtlanması.",
+          "Mevzuat değişikliklerinin takip edilerek politikalara entegre edilmesi."
+        ]
+      },
+      "donanim": "Sunucu (Server).; Notebook / Dizüstü Bilgisayar.; Masaüstü PC.; Tablet Cihazları.",
+      "yazilim": "Windows Server / Desktop.; Linux / Ubuntu / Debian.; macOS / iOS / Android.; ERP / CRM Kurumsal Yazılımları.",
+      "guvenlik": "Next-Gen Güvenlik Duvarı (Firewall).; Saldırı Tespit ve Önleme Sistemi (IDS/IPS).; Merkezi Antivirüs / EDR Uç Nokta Güvenliği.; SSL/TLS ve BitLocker Disk Şifreleme.",
+      "elektronikOlmayan": "Ziyaretçi Giriş-Çıkış Defteri.; Islak İmzalı Sözleşmeler ve Protokoller.; Çalışan Özlük Dosyaları (Kilitli Dolap).; Gelen / Giden Evrak Kayıt Defterleri.",
+      "bulutSistemleri": "Microsoft 365 / OneDrive / Teams Bulut Hizmetleri.; Google Workspace / Google Drive Depolama.; Microsoft Azure Cloud Sunucuları.; Yerli Bulut / Özel Veri Merkezi Barındırma.",
+      "idariTedbirler": "Çalışanlar için Veri Güvenliği Hükümleri İçeren Disiplin Yönetmeliği.; Çalışanlarla Gizlilik ve Sadakat Taahhütnamelerinin İmzalanması.; Kişisel Veri Güvenliği Politikaları ve Prosedürlerinin Hazırlanması.; Kişisel Veri İşleme Envanteri Hazırlanması ve Güncellenmesi.",
+      "teknikTedbirler": "Ağ Güvenliği ve Uygulama Güvenliği (Firewall, WAF, IPS/IDS).; Kullanıcı Hesap Yönetimi ve Yetki Kontrol Matrisi.; Bilgi Sistemleri Güncel ve Lisanslı Yazılımlarla Korunmaktadır.; Periyodik Sızma (Penetrasyon) Testleri ve Zafiyet Taraması.; Siber Güvenlik Olay Yönetimi ve SIEM Log Takibi (5651 Loglama).",
+      "veriGuvenligi": "Bilgiler sağlık bakanlığı ölüm bildirim sisteminde depolanmaktadır.; Kişisel verilerin hukuka aykırı işlenmesini önlemeye yönelik riskler belirlenmektedir.; Fiziksel ve dijital arşivleme güvenlik standartlarına uygun yapılmaktadır.; Erişim, bilgi güvenliği, kullanım, saklama ve imha konularında kurumsal politikalar hazırlanmıştır.",
+      "kisiselVeriKategorileri": "Kimlik - Ad soyad, TC kimlik no, Doğum tarihi, İmza.; İletişim - E-posta adresi, Telefon no, Tebligat adresi, Dahili no.; Lokasyon - Bulunduğu yerin GPS/konum bilgileri, Taşıt takip.; Özlük - Bordro bilgileri, Disiplin soruşturması, İşe giriş belgesi, CV, Performans değerlendirme.; Hukuki İşlem - Dava dosyası, İcra takipleri, Adli yazışmalar, Noter ihtarnameleri.",
+      "ozelNitelikliVeriler": "Sağlık Bilgileri (İşe giriş muayene formu, Sağlık raporu, Engellilik durumu).; Kan Grubu Bilgisi (Ehliyet veya sağlık kartı).; Ceza Mahkûmiyeti ve Güvenlik Tedbirleri (Adli Sicil Kaydı).; Sendika Üyeliği Bilgisi (Sendika aidat kesinti listeleri).",
+      "veriToplamaYontemleri": "İnternet Sitesi İletişim, Talep ve Başvuru Formları.; Kapalı Devre Güvenlik Kamera (CCTV) Sistemleri.",
+      "saklamaAmaclari": "",
+      "hukukiSebepler": "",
+      "aliciGruplari": "",
+      "imhaSebep": "",
+      "imhaYontem": "",
+      "saklamaSureleri": "",
+      "periyodikImhaSuresi": "6 Ayda Bir (Her Yıl Haziran Sonu ve Aralık Sonu İtibarıyla - Standart)",
+      "raciTasks": [
+        "Kişisel Veri İşleme Envanterinin Hazırlanması ve Güncellenmesi",
+        "Aydınlatma ve Açık Rıza Metinlerinin Hazırlanması",
+        "VERBİS Bildirimlerinin ve Güncellemelerinin Yapılması",
+        "Veri Güvenliği ve İhlal Olaylarının Yönetimi",
+        "Kişisel Veri Saklama ve İmha Süreçlerinin Yürütülmesi",
+        "İlgili Kişi (Veri Sahibi) Başvurularının Yanıtlanması",
+        "Çalışan KVK Farkındalık Eğitimlerinin Düzenlenmesi",
+        "Tedarikçi ve Üçüncü Taraf Gizlilik Sözleşmelerinin Denetimi"
+      ],
+      "raciValues": {},
+      "infoNote": "Rapor, veri sorumlusu kayıt sürecinde toplanan bilgiler doğrultusunda oluşturulmuştur."
+    }
+  ]
+}

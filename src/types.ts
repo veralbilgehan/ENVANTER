@@ -41,17 +41,48 @@ export interface WorkspaceSummary {
   lastUpdated: string;
 }
 
+export type AuditActionType = 'create' | 'update' | 'status_change' | 'restore' | 'import' | 'template';
+
+export interface AuditFieldChange {
+  field: string;
+  fieldLabel: string;
+  before: string;
+  after: string;
+}
+
+export interface AuditEditor {
+  uid?: string;
+  username: string;
+  fullName: string;
+  email?: string;
+  role?: string;
+}
+
+export interface AuditLogEntry {
+  id: string;
+  recordId: string;
+  versionNumber: number;
+  version: string;
+  action: AuditActionType;
+  timestamp: string;
+  editedBy: AuditEditor;
+  summary: string;
+  changes: AuditFieldChange[];
+}
+
 export interface InventoryRecord {
   id: string;
   title: string;
   projectCode: string;
   version: string;
+  versionNumber?: number;
   createdAt: string;
   updatedAt: string;
   status: 'draft' | 'review' | 'finalized' | 'active';
   companyName?: string;
   ownerUsername?: string;
   ownerUid?: string;
+  auditLog?: AuditLogEntry[];
   
   // Section 1: Firma ve Genel Bilgiler (Steps 1-9)
   unvan: string;              // 1

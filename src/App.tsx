@@ -1,14 +1,15 @@
 import { useState, useEffect, useCallback } from 'react';
-import { InventoryRecord, User } from './types';
+import { AuditFieldChange, AuditLogEntry, InventoryRecord, User } from './types';
 import { 
   getAllRecords, getRecordById, saveRecord, 
   deleteRecord, duplicateRecord, createNewEmptyRecord, 
   getActiveRecordId, setActiveRecordId, fetchAllRecordsFromBackendAndCloud 
 } from './services/dbStorage';
+import { applyFieldRevert } from './services/auditService';
 import { 
   getActiveSession, logoutUser, INITIAL_DEFAULT_USERS, setActiveSession 
 } from './services/authService';
-import { Navbar } from './components/Navbar';
+import { Navbar, FastEditorTabId } from './components/Navbar';
 import { ChatAssistant } from './components/ChatAssistant';
 import { LiveReport } from './components/LiveReport';
 import { DatabaseModal } from './components/DatabaseModal';
@@ -17,6 +18,7 @@ import { FastEditorModal } from './components/FastEditorModal';
 import { LoginModal } from './components/LoginModal';
 import { ComplianceAnalysisModal } from './components/ComplianceAnalysisModal';
 import { RaciAnalyticsPanel } from './components/RaciAnalyticsPanel';
+import { AuditLogModal } from './components/AuditLogModal';
 import { ToastContainer, ToastMessage } from './components/Toast';
 import confetti from 'canvas-confetti';
 
@@ -31,12 +33,19 @@ export default function App() {
   const [isDatabaseOpen, setIsDatabaseOpen] = useState<boolean>(false);
   const [isTemplatesOpen, setIsTemplatesOpen] = useState<boolean>(false);
   const [isFastEditorOpen, setIsFastEditorOpen] = useState<boolean>(false);
+  const [fastEditorInitialTab, setFastEditorInitialTab] = useState<FastEditorTabId>('genel');
   const [isComplianceOpen, setIsComplianceOpen] = useState<boolean>(false);
   const [isRaciModalOpen, setIsRaciModalOpen] = useState<boolean>(false);
+  const [auditModalRecordId, setAuditModalRecordId] = useState<string | null>(null);
   const [activeView, setActiveView] = useState<'assistant' | 'split' | 'preview'>('split');
   const [isFullscreenPreview, setIsFullscreenPreview] = useState<boolean>(false);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
   const [isSaving, setIsSaving] = useState<boolean>(false);
+
+  const handleOpenFastEditor = useCallback((tab?: FastEditorTabId) => {
+    if (tab) setFastEditorInitialTab(tab);
+    setIsFastEditorOpen(true);
+  }, []);
 
   const showToast = useCallback((type: 'success' | 'error' | 'info', title: string, message?: string) => {
     const id = `toast_${Date.now()}_${Math.random()}`;
@@ -72,8 +81,8 @@ export default function App() {
       current = all[0];
       setActiveRecordId(current.id);
     } else if (!current) {
-      current = createNewEmptyRecord(currentUser?.companyName, currentUser?.username);
-      saveRecord(current);
+      current = createNewEmptyRecord(currentUser?.companyName, currentUser?.username, currentUser);
+      current = saveRecord(current, false, { editor: currentUser, action: 'create' });
       setRecords([current]);
     }
     setActiveRecord(current);
@@ -98,8 +107,8 @@ export default function App() {
     if (companyRecords.length > 0) {
       nextActive = companyRecords[0];
     } else {
-      nextActive = createNewEmptyRecord(user.companyName, user.username);
-      saveRecord(nextActive, true);
+      const fresh = createNewEmptyRecord(user.companyName, user.username, user);
+      nextActive = saveRecord(fresh, true, { editor: user, action: 'create' });
       setRecords([nextActive]);
     }
 
@@ -141,8 +150,8 @@ export default function App() {
       nextActive = companyRecords[0];
       setRecords(companyRecords);
     } else {
-      nextActive = createNewEmptyRecord(cleanCompany, cleanUsername);
-      saveRecord(nextActive, true);
+      const fresh = createNewEmptyRecord(cleanCompany, cleanUsername, switchedUser);
+      nextActive = saveRecord(fresh, true, { editor: switchedUser, action: 'create' });
       setRecords([nextActive]);
     }
 
@@ -160,20 +169,20 @@ export default function App() {
     showToast('info', 'Oturum Kapatıldı', 'Şirket veritabanı oturumu güvenli şekilde kapatıldı.');
   }, [showToast]);
 
-  // Update active record in state, local storage, and backend
+  // Update active record in state, local storage, and backend with automatic versioned audit log
   const handleUpdateRecord = useCallback((partial: Partial<InventoryRecord>) => {
     setActiveRecord(prev => {
       if (!prev) return prev;
-      const updated: InventoryRecord = {
+      const candidate: InventoryRecord = {
         ...prev,
         ...partial,
         companyName: currentUser?.companyName || prev.companyName || prev.unvan,
         ownerUsername: currentUser?.username || prev.ownerUsername,
         updatedAt: new Date().toISOString()
       };
-      saveRecord(updated, false);
+      const saved = saveRecord(candidate, false, { editor: currentUser });
       refreshRecordsList();
-      return updated;
+      return saved;
     });
   }, [currentUser, refreshRecordsList]);
 
@@ -182,12 +191,16 @@ export default function App() {
     if (!activeRecord) return;
     setIsSaving(true);
 
-    const updated = saveRecord({
-      ...activeRecord,
-      companyName: currentUser?.companyName || activeRecord.companyName || activeRecord.unvan,
-      ownerUsername: currentUser?.username || activeRecord.ownerUsername,
-      status: 'active'
-    }, true);
+    const updated = saveRecord(
+      {
+        ...activeRecord,
+        companyName: currentUser?.companyName || activeRecord.companyName || activeRecord.unvan,
+        ownerUsername: currentUser?.username || activeRecord.ownerUsername,
+        status: 'active'
+      },
+      true,
+      { editor: currentUser }
+    );
 
     setActiveRecord(updated);
     refreshRecordsList();
@@ -206,8 +219,8 @@ export default function App() {
 
     showToast(
       'success',
-      'Veritabanına & Buluta Kaydedildi',
-      `"${updated.unvan || updated.title}" kaydı "${currentUser?.companyName || 'Şirket'}" veritabanına kalıcı olarak işlendi.`
+      `Veritabanına & Buluta Kaydedildi (${updated.version || 'v1.0'})`,
+      `"${updated.unvan || updated.title}" kaydı sürüm ve denetim iziyle birlikte kalıcı olarak işlendi.`
     );
   }, [activeRecord, currentUser, refreshRecordsList, showToast]);
 
@@ -215,18 +228,18 @@ export default function App() {
   const handleCreateNewRecord = useCallback((customCompanyName?: string, customOwnerName?: string) => {
     const targetCompany = customCompanyName || currentUser?.companyName;
     const targetOwner = customOwnerName || currentUser?.username;
-    const fresh = createNewEmptyRecord(targetCompany, targetOwner);
-    saveRecord(fresh, true);
-    setActiveRecord(fresh);
+    const fresh = createNewEmptyRecord(targetCompany, targetOwner, currentUser);
+    const saved = saveRecord(fresh, true, { editor: currentUser, action: 'create' });
+    setActiveRecord(saved);
     refreshRecordsList(targetCompany);
-    showToast('info', 'Yeni Form Başlatıldı', `"${targetCompany || 'Şirketiniz'}" için yeni 37 maddelik envanter formu açıldı.`);
+    showToast('info', 'Yeni Form Başlatıldı', `"${targetCompany || 'Şirketiniz'}" için yeni 37 maddelik envanter formu (v1.0) açıldı.`);
   }, [currentUser, refreshRecordsList, showToast]);
 
   // Select record from database modal
   const handleSelectRecord = useCallback((record: InventoryRecord) => {
     setActiveRecord(record);
     setActiveRecordId(record.id);
-    showToast('success', 'Form Yüklendi', `"${record.unvan || record.title}" çalışma alanına aktarıldı.`);
+    showToast('success', 'Form Yüklendi', `"${record.unvan || record.title}" (${record.version || 'v1.0'}) çalışma alanına aktarıldı.`);
   }, [showToast]);
 
   // Delete record
@@ -241,12 +254,12 @@ export default function App() {
 
   // Duplicate record
   const handleDuplicateRecord = useCallback((id: string) => {
-    const cloned = duplicateRecord(id);
+    const cloned = duplicateRecord(id, currentUser);
     refreshRecordsList();
     if (cloned) {
       setActiveRecord(cloned);
     }
-  }, [refreshRecordsList]);
+  }, [currentUser, refreshRecordsList]);
 
   // Apply template
   const handleApplyTemplate = useCallback((template: InventoryRecord) => {
@@ -255,15 +268,55 @@ export default function App() {
       id: `rec_${Date.now()}_tpl`,
       companyName: currentUser?.companyName || template.companyName,
       ownerUsername: currentUser?.username,
+      version: 'v1.0',
+      versionNumber: 1,
+      auditLog: [],
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
       status: 'active'
     };
-    saveRecord(newFromTemplate, true);
-    setActiveRecord(newFromTemplate);
+    const saved = saveRecord(newFromTemplate, true, {
+      editor: currentUser,
+      action: 'template',
+      summary: `"${template.title}" hazır şablonu uygulanarak oluşturuldu.`
+    });
+    setActiveRecord(saved);
     refreshRecordsList();
     showToast('success', 'Hazır Şablon Yüklendi', `"${template.title}" başarıyla şirket çalışma alanınıza ve veritabanınıza uygulandı.`);
   }, [currentUser, refreshRecordsList, showToast]);
+
+  // Revert a single field from audit history and record a new 'restore' version
+  const handleRevertAuditField = useCallback((
+    targetRecord: InventoryRecord,
+    change: AuditFieldChange,
+    sourceEntry: AuditLogEntry
+  ) => {
+    const latestRecord = getRecordById(targetRecord.id) || targetRecord;
+    const patch = applyFieldRevert(latestRecord, change);
+    const updated = saveRecord(
+      {
+        ...latestRecord,
+        ...patch,
+        updatedAt: new Date().toISOString()
+      },
+      true,
+      {
+        editor: currentUser,
+        action: 'restore',
+        summary: `"${change.fieldLabel}" alanı ${sourceEntry.version} (#${sourceEntry.versionNumber}) öncesi değerine geri yüklendi.`
+      }
+    );
+
+    if (activeRecord && updated.id === activeRecord.id) {
+      setActiveRecord(updated);
+    }
+    refreshRecordsList();
+    showToast(
+      'success',
+      `Önceki Değere Geri Yüklendi (${updated.version})`,
+      `"${change.fieldLabel}" alanı geri alındı ve yeni sürüm olarak kaydedildi.`
+    );
+  }, [activeRecord, currentUser, refreshRecordsList, showToast]);
 
   if (!activeRecord) {
     return (
@@ -288,9 +341,10 @@ export default function App() {
         onViewChange={setActiveView}
         onOpenDatabase={() => setIsDatabaseOpen(true)}
         onOpenTemplates={() => setIsTemplatesOpen(true)}
-        onOpenFastEditor={() => setIsFastEditorOpen(true)}
+        onOpenFastEditor={handleOpenFastEditor}
         onOpenCompliance={() => setIsComplianceOpen(true)}
         onOpenRaciModal={() => setIsRaciModalOpen(true)}
+        onOpenAuditLog={() => setAuditModalRecordId(activeRecord.id)}
         onNewRecord={() => handleCreateNewRecord()}
         onSaveRecord={handleSaveToDatabase}
         onOpenLogin={() => setIsLoginOpen(true)}
@@ -315,7 +369,7 @@ export default function App() {
               record={activeRecord}
               onUpdateRecord={handleUpdateRecord}
               onSaveToDatabase={handleSaveToDatabase}
-              onOpenFastEditor={() => setIsFastEditorOpen(true)}
+              onOpenFastEditor={handleOpenFastEditor}
               onOpenPreview={() => setActiveView('preview')}
               onOpenCompliance={() => setIsComplianceOpen(true)}
             />
@@ -333,9 +387,10 @@ export default function App() {
               record={activeRecord}
               onUpdateRecord={handleUpdateRecord}
               onSaveToDatabase={handleSaveToDatabase}
-              onOpenFastEditor={() => setIsFastEditorOpen(true)}
+              onOpenFastEditor={handleOpenFastEditor}
               onOpenCompliance={() => setIsComplianceOpen(true)}
               onOpenRaciModal={() => setIsRaciModalOpen(true)}
+              onOpenAuditLog={() => setAuditModalRecordId(activeRecord.id)}
               showToast={showToast}
               onToggleFullscreen={() => setIsFullscreenPreview(prev => !prev)}
               onClosePreview={activeView === 'preview' ? () => setActiveView('assistant') : undefined}
@@ -353,9 +408,10 @@ export default function App() {
               record={activeRecord}
               onUpdateRecord={handleUpdateRecord}
               onSaveToDatabase={handleSaveToDatabase}
-              onOpenFastEditor={() => setIsFastEditorOpen(true)}
+              onOpenFastEditor={handleOpenFastEditor}
               onOpenCompliance={() => setIsComplianceOpen(true)}
               onOpenRaciModal={() => setIsRaciModalOpen(true)}
+              onOpenAuditLog={() => setAuditModalRecordId(activeRecord.id)}
               showToast={showToast}
               isFullscreen={true}
               onToggleFullscreen={() => setIsFullscreenPreview(false)}
@@ -380,12 +436,14 @@ export default function App() {
         records={records}
         activeRecordId={activeRecord.id}
         currentCompanyName={currentUser?.companyName}
+        currentUser={currentUser}
         onSelectRecord={handleSelectRecord}
         onCreateNewRecord={handleCreateNewRecord}
         onDeleteRecord={handleDeleteRecord}
         onDuplicateRecord={handleDuplicateRecord}
         onRefreshRecords={refreshRecordsList}
         onSwitchWorkspace={handleSwitchWorkspace}
+        onOpenAuditLog={(rec) => setAuditModalRecordId(rec.id)}
         showToast={showToast}
       />
 
@@ -399,9 +457,10 @@ export default function App() {
         isOpen={isFastEditorOpen}
         onClose={() => setIsFastEditorOpen(false)}
         record={activeRecord}
+        initialTab={fastEditorInitialTab}
         onSave={(updated) => {
           handleUpdateRecord(updated);
-          showToast('success', 'Form Değişiklikleri Kaydedildi', 'Rapor ve veritabanı senkronize edildi.');
+          showToast('success', 'Form Değişiklikleri Kaydedildi', 'Değişiklikler yeni sürüm ve denetim iziyle veritabanına işlendi.');
         }}
       />
 
@@ -411,6 +470,20 @@ export default function App() {
         record={activeRecord}
         onUpdateRecord={handleUpdateRecord}
         onSaveToDatabase={handleSaveToDatabase}
+        showToast={showToast}
+      />
+
+      <AuditLogModal
+        isOpen={Boolean(auditModalRecordId)}
+        onClose={() => setAuditModalRecordId(null)}
+        record={
+          auditModalRecordId
+            ? (auditModalRecordId === activeRecord.id
+                ? activeRecord
+                : (getRecordById(auditModalRecordId) || activeRecord))
+            : null
+        }
+        onRevertField={handleRevertAuditField}
         showToast={showToast}
       />
 

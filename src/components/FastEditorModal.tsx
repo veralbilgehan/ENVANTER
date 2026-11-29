@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect, useRef, ReactNode } from 'react';
 import { InventoryRecord } from '../types';
 import { 
   POZISYON_HAVUZU, SABIT_BIRIMLER, BIRIM_TASK_LIST, DEPARTMAN_TUR_LISTESI,
@@ -9,13 +9,15 @@ import {
   IMHA_SEBEPLER, IMHA_YONTEMLER, SAKLAMA_SURELERI, PERIYODIK_IMHA_SURELERI 
 } from '../data/initialData';
 import { 
-  Building2, Users, Shield, HardDrive, Lock, Save, X, Plus, Trash2, Database, FileCheck, Check
+  Building2, Users, Shield, HardDrive, Lock, Save, X, Plus, Trash2, Database, FileCheck, Check, ChevronDown, FileEdit
 } from 'lucide-react';
+import { FastEditorTabId } from './Navbar';
 
 interface FastEditorModalProps {
   isOpen: boolean;
   onClose: () => void;
   record: InventoryRecord;
+  initialTab?: FastEditorTabId;
   onSave: (updatedRecord: InventoryRecord) => void;
 }
 
@@ -28,12 +30,44 @@ const ensurePeriod = (text: string): string => {
   return `${t}.`;
 };
 
-export function FastEditorModal({ isOpen, onClose, record, onSave }: FastEditorModalProps) {
+export function FastEditorModal({ isOpen, onClose, record, initialTab = 'genel', onSave }: FastEditorModalProps) {
   const [formData, setFormData] = useState<InventoryRecord>({ ...record });
-  const [activeTab, setActiveTab] = useState<'genel' | 'org' | 'birim' | 'raci' | 'kayit' | 'guvenlik' | 'kategori' | 'imha'>('genel');
+  const [activeTab, setActiveTab] = useState<FastEditorTabId>(initialTab);
   const [customTaskInput, setCustomTaskInput] = useState('');
+  const [isTabDropdownOpen, setIsTabDropdownOpen] = useState(false);
+  const dropdownRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (isOpen) {
+      setFormData({ ...record });
+      if (initialTab) setActiveTab(initialTab);
+    }
+  }, [isOpen, record, initialTab]);
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
+        setIsTabDropdownOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   if (!isOpen) return null;
+
+  const tabsList: { id: FastEditorTabId; label: string; icon: ReactNode }[] = [
+    { id: 'genel', label: 'Bölüm 1: Firma & Bilgiler (1-9)', icon: <Building2 className="w-4 h-4" /> },
+    { id: 'org', label: 'Bölüm 2: Org & Komite (10-14)', icon: <Users className="w-4 h-4" /> },
+    { id: 'birim', label: 'Bölüm 3: Birim Görevleri (15-19)', icon: <Shield className="w-4 h-4" /> },
+    { id: 'raci', label: 'Ters Şemsiye RACI Matrisi', icon: <Users className="w-4 h-4" /> },
+    { id: 'kayit', label: 'Bölüm 4: Kayıt Ortamları (20-24)', icon: <HardDrive className="w-4 h-4" /> },
+    { id: 'guvenlik', label: 'Bölüm 5: Veri Güvenliği (25-27)', icon: <Lock className="w-4 h-4" /> },
+    { id: 'kategori', label: 'Bölüm 6: Veri Kategorileri (28-33)', icon: <Database className="w-4 h-4" /> },
+    { id: 'imha', label: 'Bölüm 7: İmha & Süreler (34-37)', icon: <FileCheck className="w-4 h-4" /> },
+  ];
+
+  const currentTabObj = tabsList.find(t => t.id === activeTab) || tabsList[0];
 
   const handleTextChange = (field: keyof InventoryRecord, value: any) => {
     setFormData(prev => ({ ...prev, [field]: value }));
@@ -131,31 +165,61 @@ export function FastEditorModal({ isOpen, onClose, record, onSave }: FastEditorM
           </button>
         </div>
 
-        {/* Navigation Tabs */}
-        <div className="flex border-b border-slate-200 bg-slate-50 px-4 gap-2 overflow-x-auto">
-          {[
-            { id: 'genel', label: 'Bölüm 1: Firma & Bilgiler (1-9)', icon: <Building2 className="w-4 h-4" /> },
-            { id: 'org', label: 'Bölüm 2: Org & Komite (10-14)', icon: <Users className="w-4 h-4" /> },
-            { id: 'birim', label: 'Bölüm 3: Birim Görevleri (15-19)', icon: <Shield className="w-4 h-4" /> },
-            { id: 'raci', label: 'Ters Şemsiye RACI Matrisi', icon: <Users className="w-4 h-4" /> },
-            { id: 'kayit', label: 'Bölüm 4: Kayıt Ortamları (20-24)', icon: <HardDrive className="w-4 h-4" /> },
-            { id: 'guvenlik', label: 'Bölüm 5: Veri Güvenliği (25-27)', icon: <Lock className="w-4 h-4" /> },
-            { id: 'kategori', label: 'Bölüm 6: Veri Kategorileri (28-33)', icon: <Database className="w-4 h-4" /> },
-            { id: 'imha', label: 'Bölüm 7: İmha & Süreler (34-37)', icon: <FileCheck className="w-4 h-4" /> },
-          ].map(tab => (
+        {/* VERİ GİRİŞİ Downward Dropdown Navigation Bar */}
+        <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-6 py-2.5">
+          <div className="relative" ref={dropdownRef}>
             <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id as any)}
-              className={`flex items-center gap-2 py-3 px-4 text-xs font-semibold border-b-2 whitespace-nowrap transition-colors ${
-                activeTab === tab.id
-                  ? 'border-emerald-600 text-emerald-900 bg-white'
-                  : 'border-transparent text-slate-600 hover:text-slate-900'
-              }`}
+              type="button"
+              onClick={() => setIsTabDropdownOpen(prev => !prev)}
+              className="flex items-center gap-2.5 px-4 py-2 bg-[#1B4332] hover:bg-[#2D6A4F] text-white text-xs font-extrabold rounded-xl shadow-sm transition-all"
             >
-              {tab.icon}
-              {tab.label}
+              <FileEdit className="w-4 h-4 text-emerald-300" />
+              <span>VERİ GİRİŞİ:</span>
+              <span className="bg-white/15 text-emerald-100 px-2.5 py-0.5 rounded-lg font-bold flex items-center gap-1.5">
+                {currentTabObj.icon}
+                {currentTabObj.label}
+              </span>
+              <ChevronDown className={`w-4 h-4 text-emerald-300 transition-transform duration-200 ${isTabDropdownOpen ? 'rotate-180' : ''}`} />
             </button>
-          ))}
+
+            {isTabDropdownOpen && (
+              <div className="absolute left-0 top-full mt-1.5 w-80 bg-white rounded-2xl shadow-2xl border border-slate-200 py-2 z-50 animate-in fade-in slide-in-from-top-2">
+                <div className="px-3.5 py-1.5 border-b border-slate-100 flex items-center justify-between">
+                  <span className="text-[11px] font-black uppercase tracking-wider text-emerald-950 flex items-center gap-1.5">
+                    <FileEdit className="w-3.5 h-3.5 text-emerald-600" />
+                    VERİ GİRİŞİ BÖLÜMLERİ (1-37)
+                  </span>
+                </div>
+                <div className="p-1.5 space-y-1">
+                  {tabsList.map(tab => (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => {
+                        setActiveTab(tab.id);
+                        setIsTabDropdownOpen(false);
+                      }}
+                      className={`w-full flex items-center justify-between px-3 py-2 text-xs font-bold rounded-xl transition-all ${
+                        activeTab === tab.id
+                          ? 'bg-[#1B4332] text-white shadow-sm'
+                          : 'text-slate-700 hover:bg-emerald-50 hover:text-emerald-950'
+                      }`}
+                    >
+                      <span className="flex items-center gap-2">
+                        {tab.icon}
+                        <span>{tab.label}</span>
+                      </span>
+                      {activeTab === tab.id && <Check className="w-3.5 h-3.5 text-emerald-300" />}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+
+          <span className="text-xs font-semibold text-slate-500 hidden sm:inline">
+            Seçili Bölüm: <strong className="text-emerald-900">{currentTabObj.label}</strong>
+          </span>
         </div>
 
         {/* Content Area */}

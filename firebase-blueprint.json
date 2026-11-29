@@ -98,6 +98,10 @@
           "minLength": 1,
           "maxLength": 30
         },
+        "versionNumber": {
+          "type": "integer",
+          "description": "Monotonically increasing integer version number starting at 1"
+        },
         "status": {
           "type": "string",
           "description": "Current workflow status of the form",
@@ -154,13 +158,105 @@
         }
       },
       "required": [
-        "id", "ownerUid", "ownerUsername", "companyName", "title", "projectCode", "version", "status",
+        "id", "ownerUid", "ownerUsername", "companyName", "title", "projectCode", "version", "versionNumber", "status",
         "unvan", "adres", "vergiNo", "vergiDairesi", "mersisNo", "telefon", "eposta", "faaliyet", "departmanlar",
         "selectedPositions", "komiteBaskani", "komiteUyeleri", "yetkili", "veriSorumlusu", "irtibat",
         "birimSecilenGorevler", "donanim", "yazilim", "guvenlik", "elektronikOlmayan", "bulutSistemleri",
         "idariTedbirler", "teknikTedbirler", "veriGuvenligi", "kisiselVeriKategorileri", "ozelNitelikliVeriler",
         "veriToplamaYontemleri", "saklamaAmaclari", "hukukiSebepler", "aliciGruplari", "imhaSebep", "imhaYontem",
         "saklamaSureleri", "periyodikImhaSuresi", "raciTasks", "raciValues", "infoNote", "createdAt", "updatedAt"
+      ]
+    },
+    "AuditLogEntry": {
+      "title": "AuditLogEntry",
+      "description": "Immutable versioned audit log entry recording timestamp, actor, version, and field-level before/after values for an inventory record update.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique audit log entry ID",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "recordId": {
+          "type": "string",
+          "description": "Parent InventoryFormRecord ID",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerUid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the record owner",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "versionNumber": {
+          "type": "integer",
+          "description": "Version number created by this edit"
+        },
+        "version": {
+          "type": "string",
+          "description": "Human-readable version tag (e.g., v1.0, v1.1)",
+          "minLength": 1,
+          "maxLength": 30
+        },
+        "action": {
+          "type": "string",
+          "description": "Type of record mutation",
+          "enum": ["create", "update", "status_change", "restore", "import", "template"],
+          "minLength": 1,
+          "maxLength": 30
+        },
+        "editorUid": {
+          "type": "string",
+          "description": "UID of the user who performed the edit",
+          "maxLength": 128
+        },
+        "editorUsername": {
+          "type": "string",
+          "description": "Username of the user who performed the edit",
+          "minLength": 1,
+          "maxLength": 150
+        },
+        "editorFullName": {
+          "type": "string",
+          "description": "Full display name of the user who performed the edit",
+          "minLength": 1,
+          "maxLength": 150
+        },
+        "editorEmail": {
+          "type": "string",
+          "description": "Email of the user who performed the edit",
+          "maxLength": 300
+        },
+        "editorRole": {
+          "type": "string",
+          "description": "Role of the user who performed the edit",
+          "maxLength": 50
+        },
+        "summary": {
+          "type": "string",
+          "description": "Concise description of the versioned change",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "changes": {
+          "type": "array",
+          "description": "List of field-level before and after edit records (max 60)"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of when the edit occurred"
+        }
+      },
+      "required": [
+        "id", "recordId", "ownerUid", "versionNumber", "version", "action",
+        "editorUid", "editorUsername", "editorFullName", "editorEmail", "editorRole",
+        "summary", "changes", "createdAt"
       ]
     }
   },
@@ -172,6 +268,10 @@
     "/inventories/{recordId}": {
       "schema": { "$ref": "#/entities/InventoryFormRecord" },
       "description": "Stores KVKK 37-point inventory records scoped by ownerUid."
+    },
+    "/inventories/{recordId}/auditLogs/{auditId}": {
+      "schema": { "$ref": "#/entities/AuditLogEntry" },
+      "description": "Append-only versioned audit trail for each inventory record update."
     }
   }
 }

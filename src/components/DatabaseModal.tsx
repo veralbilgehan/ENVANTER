@@ -1,9 +1,9 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { InventoryRecord, WorkspaceSummary } from '../types';
+import { InventoryRecord, User, WorkspaceSummary } from '../types';
 import { 
   Database, Plus, Search, Trash2, Copy, ArrowRight, Download, Upload, 
   Calendar, Building2, Tag, ShieldCheck, X, FileText, CheckCircle2,
-  FileSpreadsheet, FileCode, Cloud, HardDrive, Users, FolderPlus, Check, RefreshCw
+  FileSpreadsheet, FileCode, Cloud, HardDrive, Users, FolderPlus, Check, RefreshCw, History
 } from 'lucide-react';
 import { 
   exportDatabaseJSON, importDatabaseJSON, exportSingleRecordJSON, 
@@ -24,12 +24,14 @@ interface DatabaseModalProps {
   records: InventoryRecord[];
   activeRecordId: string;
   currentCompanyName?: string;
+  currentUser?: User | null;
   onSelectRecord: (record: InventoryRecord) => void;
   onCreateNewRecord: (customCompanyName?: string, customOwnerName?: string) => void;
   onDeleteRecord: (id: string) => void;
   onDuplicateRecord: (id: string) => void;
   onRefreshRecords: (companyFilter?: string) => void;
   onSwitchWorkspace?: (companyName: string, ownerName?: string) => void;
+  onOpenAuditLog?: (record: InventoryRecord) => void;
   showToast: (type: 'success' | 'error' | 'info', title: string, message?: string) => void;
 }
 
@@ -39,12 +41,14 @@ export function DatabaseModal({
   records,
   activeRecordId,
   currentCompanyName,
+  currentUser,
   onSelectRecord,
   onCreateNewRecord,
   onDeleteRecord,
   onDuplicateRecord,
   onRefreshRecords,
   onSwitchWorkspace,
+  onOpenAuditLog,
   showToast
 }: DatabaseModalProps) {
   const [activeTab, setActiveTab] = useState<'records' | 'workspaces' | 'newWorkspace'>('records');
@@ -132,7 +136,7 @@ export function DatabaseModal({
     reader.onload = async (evt) => {
       const content = evt.target?.result as string;
       if (!content) return;
-      const res = importDatabaseJSON(content, currentCompanyName);
+      const res = importDatabaseJSON(content, currentCompanyName, currentUser?.username, currentUser);
       if (res.success) {
         await loadBackendAndCloudData();
         onRefreshRecords();
@@ -461,6 +465,10 @@ export function DatabaseModal({
                               <span className="text-xs font-mono font-medium text-slate-500 bg-slate-100 px-2 py-0.5 rounded">
                                 {rec.projectCode || 'PRJ-KVK'}
                               </span>
+                              <span className="text-[11px] font-mono font-bold text-purple-800 bg-purple-50 border border-purple-200 px-2 py-0.5 rounded">
+                                {rec.version || 'v1.0'}
+                                {rec.auditLog && rec.auditLog.length > 0 ? ` • ${rec.auditLog.length} sürüm` : ''}
+                              </span>
                               {rec.ownerUsername && (
                                 <span className="text-[11px] font-medium text-blue-800 bg-blue-50 px-2 py-0.5 rounded border border-blue-200">
                                   👤 {rec.ownerUsername}
@@ -565,7 +573,16 @@ export function DatabaseModal({
 
                         {/* Card Actions */}
                         <div className="flex items-center justify-between pt-2 border-t border-slate-100">
-                          <div className="flex items-center gap-1">
+                          <div className="flex items-center gap-1 flex-wrap">
+                            {onOpenAuditLog && (
+                              <button
+                                onClick={() => onOpenAuditLog(rec)}
+                                title="Bu kaydın sürüm geçmişini ve denetim izini görüntüle"
+                                className="p-1.5 text-purple-700 hover:text-purple-900 hover:bg-purple-50 rounded-lg transition-colors flex items-center gap-1 text-xs font-semibold"
+                              >
+                                <History className="w-3.5 h-3.5" /> Denetim İzi
+                              </button>
+                            )}
                             <button
                               onClick={() => {
                                 onDuplicateRecord(rec.id);

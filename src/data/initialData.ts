@@ -419,9 +419,90 @@ export const SAMPLE_DATABASE_RECORDS: InventoryRecord[] = [
     companyName: 'Nova Bilişim ve Yazılım Teknolojileri Anonim Şirketi',
     ownerUsername: 'ahmet',
     version: 'v1.2',
+    versionNumber: 3,
     status: 'active',
     createdAt: '2026-08-15T10:30:00.000Z',
     updatedAt: '2026-08-25T16:45:00.000Z',
+    auditLog: [
+      {
+        id: 'aud_seed_tekno_v3',
+        recordId: 'rec_tekno_01',
+        versionNumber: 3,
+        version: 'v1.2',
+        action: 'update',
+        timestamp: '2026-08-25T16:45:00.000Z',
+        editedBy: {
+          uid: 'usr_admin_01',
+          username: 'ahmet',
+          fullName: 'Ahmet Yılmaz (DPO)',
+          email: 'ahmet@novabilisim.com.tr',
+          role: 'admin'
+        },
+        summary: '"37. Periyodik İmha Süresi" ve "7. E-Posta & KEP Adresi" alanları güncellendi.',
+        changes: [
+          {
+            field: 'periyodikImhaSuresi',
+            fieldLabel: '37. Periyodik İmha Süresi',
+            before: 'Yılda Bir (Aralık Sonu)',
+            after: '6 Ayda Bir (Her Yıl Haziran Sonu ve Aralık Sonu İtibarıyla - Standart)'
+          },
+          {
+            field: 'eposta',
+            fieldLabel: '7. E-Posta & KEP Adresi',
+            before: 'info@novabilisim.com.tr',
+            after: 'kvkk@novabilisim.com.tr'
+          }
+        ]
+      },
+      {
+        id: 'aud_seed_tekno_v2',
+        recordId: 'rec_tekno_01',
+        versionNumber: 2,
+        version: 'v1.1',
+        action: 'status_change',
+        timestamp: '2026-08-20T11:10:00.000Z',
+        editedBy: {
+          uid: 'usr_admin_01',
+          username: 'ahmet',
+          fullName: 'Ahmet Yılmaz (DPO)',
+          email: 'ahmet@novabilisim.com.tr',
+          role: 'admin'
+        },
+        summary: 'Kayıt durumu değiştirildi: İnceleniyor (review) → Aktif (active)',
+        changes: [
+          {
+            field: 'status',
+            fieldLabel: 'Kayıt Durumu',
+            before: 'İnceleniyor (review)',
+            after: 'Aktif (active)'
+          }
+        ]
+      },
+      {
+        id: 'aud_seed_tekno_v1',
+        recordId: 'rec_tekno_01',
+        versionNumber: 1,
+        version: 'v1.0',
+        action: 'create',
+        timestamp: '2026-08-15T10:30:00.000Z',
+        editedBy: {
+          uid: 'usr_admin_01',
+          username: 'ahmet',
+          fullName: 'Ahmet Yılmaz (DPO)',
+          email: 'ahmet@novabilisim.com.tr',
+          role: 'admin'
+        },
+        summary: 'Nova Bilişim ve Yazılım Teknolojileri A.Ş. envanter kaydı oluşturuldu.',
+        changes: [
+          {
+            field: 'unvan',
+            fieldLabel: '1. Şirket Tam Unvanı',
+            before: '(Boş)',
+            after: 'Nova Bilişim ve Yazılım Teknolojileri Anonim Şirketi'
+          }
+        ]
+      }
+    ],
     unvan: 'Nova Bilişim ve Yazılım Teknolojileri Anonim Şirketi',
     adres: 'Büyükdere Cad. Maslak No:142 Plaza Kat:8 Sarıyer / İstanbul',
     vergiNo: '6320984712',
@@ -495,9 +576,36 @@ export const SAMPLE_DATABASE_RECORDS: InventoryRecord[] = [
     companyName: 'Atlas İmalat ve Sanayi Ticaret Limited Şirketi',
     ownerUsername: 'mehmet',
     version: 'v1.0',
+    versionNumber: 1,
     status: 'active',
     createdAt: '2026-08-10T09:15:00.000Z',
     updatedAt: '2026-08-20T14:30:00.000Z',
+    auditLog: [
+      {
+        id: 'aud_seed_atlas_v1',
+        recordId: 'rec_atlas_02',
+        versionNumber: 1,
+        version: 'v1.0',
+        action: 'create',
+        timestamp: '2026-08-10T09:15:00.000Z',
+        editedBy: {
+          uid: 'usr_uretim_03',
+          username: 'mehmet',
+          fullName: 'Mehmet Demir',
+          email: 'mehmet@marmaraendustri.com.tr',
+          role: 'admin'
+        },
+        summary: 'Atlas İmalat ve Sanayi Ticaret Limited Şirketi envanter kaydı oluşturuldu.',
+        changes: [
+          {
+            field: 'unvan',
+            fieldLabel: '1. Şirket Tam Unvanı',
+            before: '(Boş)',
+            after: 'Atlas İmalat ve Sanayi Ticaret Limited Şirketi'
+          }
+        ]
+      }
+    ],
     unvan: 'Atlas İmalat ve Sanayi Ticaret Limited Şirketi',
     adres: 'Organize Sanayi Bölgesi 4. Cadde No:18 Nilüfer / Bursa',
     vergiNo: '1240987654',
@@ -559,9 +667,36 @@ export const SAMPLE_DATABASE_RECORDS: InventoryRecord[] = [
     companyName: 'Avrasya Lojistik ve Taşımacılık Hizmetleri A.Ş.',
     ownerUsername: 'zeynep',
     version: 'v1.0',
+    versionNumber: 1,
     status: 'review',
     createdAt: '2026-08-18T14:15:00.000Z',
     updatedAt: '2026-08-22T11:20:00.000Z',
+    auditLog: [
+      {
+        id: 'aud_seed_avrasya_v1',
+        recordId: 'rec_avrasya_03',
+        versionNumber: 1,
+        version: 'v1.0',
+        action: 'create',
+        timestamp: '2026-08-18T14:15:00.000Z',
+        editedBy: {
+          uid: 'usr_medikal_02',
+          username: 'zeynep',
+          fullName: 'Dr. Zeynep Kaya',
+          email: 'zeynep@anadolumedikal.com.tr',
+          role: 'admin'
+        },
+        summary: 'Avrasya Lojistik ve Taşımacılık Hizmetleri A.Ş. envanter kaydı oluşturuldu.',
+        changes: [
+          {
+            field: 'unvan',
+            fieldLabel: '1. Şirket Tam Unvanı',
+            before: '(Boş)',
+            after: 'Avrasya Lojistik ve Taşımacılık Hizmetleri A.Ş.'
+          }
+        ]
+      }
+    ],
     unvan: 'Avrasya Lojistik ve Taşımacılık Hizmetleri A.Ş.',
     adres: 'Atatürk Bulvarı No:54 Kat:3 Çankaya / Ankara',
     vergiNo: '1187429033',

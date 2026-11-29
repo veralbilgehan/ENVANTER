@@ -7,14 +7,15 @@ import {
   Send, Bot, Check, Plus, 
   RotateCcw, Sparkles, CheckCircle2, Save, Layers, ListOrdered, MessageSquare, 
   ChevronRight, Bookmark, Filter, Users, Building, Building2, CheckSquare, Square,
-  ArrowRight, ArrowLeft, Edit3, ChevronLeft, Undo2, Eye, Scale
+  ArrowRight, ArrowLeft, Edit3, ChevronLeft, Undo2, Eye, Scale, ChevronDown, FileEdit
 } from 'lucide-react';
+import { FastEditorTabId } from './Navbar';
 
 interface ChatAssistantProps {
   record: InventoryRecord;
   onUpdateRecord: (partial: Partial<InventoryRecord>) => void;
   onSaveToDatabase: () => void;
-  onOpenFastEditor: () => void;
+  onOpenFastEditor: (tab?: FastEditorTabId) => void;
   onOpenPreview?: () => void;
   onOpenCompliance?: () => void;
 }
@@ -45,6 +46,27 @@ export function ChatAssistant({
   const [customPositionInput, setCustomPositionInput] = useState<string>('');
   const [positionFilterLevel, setPositionFilterLevel] = useState<number | 'all'>('all');
   
+  // VERİ GİRİŞİ Dropdown states
+  const [isTopDataEntryOpen, setIsTopDataEntryOpen] = useState<boolean>(false);
+  const [isBubbleDataEntryOpen, setIsBubbleDataEntryOpen] = useState<boolean>(false);
+  const [isBottomDataEntryOpen, setIsBottomDataEntryOpen] = useState<boolean>(false);
+  const [openQuestionDropdowns, setOpenQuestionDropdowns] = useState<Record<number, boolean>>({});
+  const topDropdownRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (topDropdownRef.current && !topDropdownRef.current.contains(e.target as Node)) {
+        setIsTopDataEntryOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  const toggleQuestionDropdown = (stepId: number) => {
+    setOpenQuestionDropdowns(prev => ({ ...prev, [stepId]: !prev[stepId] }));
+  };
+
   // Temporary state for current active interactive prompt
   const [tempPositions, setTempPositions] = useState<string[]>([]);
   const [tempCommitteeHead, setTempCommitteeHead] = useState<string>('');
@@ -690,28 +712,155 @@ export function ChatAssistant({
           </div>
         </div>
 
-        {/* View Mode Toggle & Step Jump */}
+        {/* View Mode Toggle & VERİ GİRİŞİ Downward Dropdown */}
         <div className="flex items-center gap-2">
-          {/* Mode Switcher */}
-          <div className="flex bg-white/10 rounded-lg p-0.5 border border-white/20">
+          {/* VERİ GİRİŞİ Downward Dropdown Menu */}
+          <div className="relative" ref={topDropdownRef}>
             <button
-              onClick={() => setViewMode('stepByStep')}
-              title="Adım Adım Sohbet Akışı"
-              className={`flex items-center gap-1 px-2 py-1 text-[11px] font-semibold rounded-md transition-colors ${
-                viewMode === 'stepByStep' ? 'bg-white text-[#1B4332] shadow-sm' : 'text-emerald-100 hover:text-white'
-              }`}
+              type="button"
+              onClick={() => setIsTopDataEntryOpen(prev => !prev)}
+              className="flex items-center gap-1.5 px-3 py-1.5 bg-white text-[#1B4332] hover:bg-emerald-50 font-extrabold text-xs rounded-xl shadow-sm transition-all border border-emerald-200"
             >
-              <MessageSquare className="w-3 h-3" /> Asistan
+              <FileEdit className="w-3.5 h-3.5 text-emerald-700" />
+              <span>VERİ GİRİŞİ</span>
+              <ChevronDown className={`w-3.5 h-3.5 text-emerald-700 transition-transform duration-200 ${isTopDataEntryOpen ? 'rotate-180' : ''}`} />
             </button>
-            <button
-              onClick={() => setViewMode('allQuestions')}
-              title="Tüm Soruları Alt Alta Göster (1-37)"
-              className={`flex items-center gap-1 px-2 py-1 text-[11px] font-semibold rounded-md transition-colors ${
-                viewMode === 'allQuestions' ? 'bg-white text-[#1B4332] shadow-sm' : 'text-emerald-100 hover:text-white'
-              }`}
-            >
-              <ListOrdered className="w-3 h-3" /> Tüm Sorular (1-37)
-            </button>
+
+            {isTopDataEntryOpen && (
+              <div className="absolute right-0 sm:left-0 top-full mt-2 w-76 bg-white text-slate-800 rounded-2xl shadow-2xl border border-slate-200 py-2 z-50 animate-in fade-in slide-in-from-top-2">
+                <div className="px-3.5 py-1.5 border-b border-slate-100 flex items-center justify-between">
+                  <span className="text-[11px] font-black uppercase tracking-wider text-emerald-950 flex items-center gap-1.5">
+                    <FileEdit className="w-3.5 h-3.5 text-emerald-600" />
+                    VERİ GİRİŞİ YÖNTEMİ & BÖLÜMLER
+                  </span>
+                  <span className="text-[10px] font-bold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">
+                    {progressPercent}%
+                  </span>
+                </div>
+
+                {/* Görünüm / Veri Girişi Modu */}
+                <div className="p-1.5 space-y-1 border-b border-slate-100">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setViewMode('stepByStep');
+                      setIsTopDataEntryOpen(false);
+                    }}
+                    className={`w-full flex items-center justify-between px-3 py-2 text-xs font-bold rounded-xl transition-colors ${
+                      viewMode === 'stepByStep'
+                        ? 'bg-[#1B4332] text-white'
+                        : 'text-slate-700 hover:bg-emerald-50'
+                    }`}
+                  >
+                    <span className="flex items-center gap-2">
+                      <MessageSquare className="w-3.5 h-3.5" />
+                      Adım Adım Asistan (1-37)
+                    </span>
+                    {viewMode === 'stepByStep' && <Check className="w-3.5 h-3.5 text-emerald-300" />}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setViewMode('allQuestions');
+                      setIsTopDataEntryOpen(false);
+                    }}
+                    className={`w-full flex items-center justify-between px-3 py-2 text-xs font-bold rounded-xl transition-colors ${
+                      viewMode === 'allQuestions'
+                        ? 'bg-[#1B4332] text-white'
+                        : 'text-slate-700 hover:bg-emerald-50'
+                    }`}
+                  >
+                    <span className="flex items-center gap-2">
+                      <ListOrdered className="w-3.5 h-3.5" />
+                      Tüm Sorular Alt Alta (1-37)
+                    </span>
+                    {viewMode === 'allQuestions' && <Check className="w-3.5 h-3.5 text-emerald-300" />}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onOpenFastEditor('genel');
+                      setIsTopDataEntryOpen(false);
+                    }}
+                    className="w-full flex items-center justify-between px-3 py-2 text-xs font-bold text-slate-700 hover:bg-emerald-50 rounded-xl transition-colors"
+                  >
+                    <span className="flex items-center gap-2">
+                      <Layers className="w-3.5 h-3.5 text-emerald-700" />
+                      Sekmeli Hızlı Düzenleyici (1-37)
+                    </span>
+                    <span className="text-[10px] font-semibold bg-emerald-100 text-emerald-800 px-1.5 py-0.5 rounded">Modal</span>
+                  </button>
+                </div>
+
+                {/* Bölümlere Hızlı Geçiş */}
+                <div className="px-3.5 py-1 text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
+                  Bölüm Bazlı Veri Girişi (1-7)
+                </div>
+                <div className="p-1.5 space-y-0.5 border-b border-slate-100">
+                  {[
+                    { label: '1. Firma Bilgileri (1-9)', stepIdx: 0 },
+                    { label: '2. Komite & Sorumlular (10-14)', stepIdx: 9 },
+                    { label: '3. Birim Görevleri (15-19)', stepIdx: 14 },
+                    { label: '4. Kayıt Ortamları (20-24)', stepIdx: 19 },
+                    { label: '5. Güvenlik Tedbirleri (25-27)', stepIdx: 24 },
+                    { label: '6. Veri Kategorileri (28-33)', stepIdx: 27 },
+                    { label: '7. Saklama & İmha (34-37)', stepIdx: 33 },
+                  ].map((sec) => (
+                    <button
+                      key={sec.label}
+                      type="button"
+                      onClick={() => {
+                        jumpToStep(sec.stepIdx);
+                        setIsTopDataEntryOpen(false);
+                      }}
+                      className="w-full flex items-center justify-between px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-emerald-50 hover:text-emerald-950 rounded-lg transition-colors text-left"
+                    >
+                      <span>{sec.label}</span>
+                      <ChevronRight className="w-3.5 h-3.5 text-slate-400" />
+                    </button>
+                  ))}
+                </div>
+
+                {/* 1-37 Tekil Soru Seçimi */}
+                <div className="px-3.5 py-1 text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
+                  Soruya Doğrudan Git (1-37)
+                </div>
+                <div className="p-1.5 max-h-44 overflow-y-auto space-y-0.5">
+                  {STEPS.map((s, idx) => {
+                    const isAnswered = Boolean(
+                      record[s.key as keyof InventoryRecord] || 
+                      (s.id === 10 && record.selectedPositions?.length) || 
+                      (s.id === 11 && record.komiteUyeleri?.length)
+                    );
+                    const isCurrent = currentStepIndex === idx;
+                    return (
+                      <button
+                        key={s.id}
+                        type="button"
+                        onClick={() => {
+                          jumpToStep(idx);
+                          setIsTopDataEntryOpen(false);
+                        }}
+                        className={`w-full flex items-center justify-between px-2.5 py-1.5 text-[11px] rounded-lg transition-colors text-left ${
+                          isCurrent
+                            ? 'bg-emerald-700 text-white font-bold'
+                            : 'text-slate-700 hover:bg-slate-100 font-medium'
+                        }`}
+                      >
+                        <span className="truncate">{s.id}. {s.label}</span>
+                        {isAnswered && (
+                          <span className={`text-[10px] font-bold ml-1.5 flex-shrink-0 ${isCurrent ? 'text-emerald-200' : 'text-emerald-600'}`}>
+                            ✓
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
           </div>
 
           {viewMode === 'stepByStep' && (
@@ -726,25 +875,6 @@ export function ChatAssistant({
                 <ArrowLeft className="w-3.5 h-3.5" />
                 <span className="hidden sm:inline">Geri</span>
               </button>
-
-              <select
-                value={currentStepIndex}
-                onChange={(e) => jumpToStep(Number(e.target.value))}
-                className="text-[11px] bg-emerald-950/80 text-white font-medium rounded px-2 py-1 focus:outline-none focus:bg-white focus:text-slate-800 transition-colors max-w-[130px] sm:max-w-[190px] truncate"
-              >
-                {STEPS.map((s, idx) => {
-                  const isAnswered = Boolean(
-                    record[s.key as keyof InventoryRecord] || 
-                    (s.id === 10 && record.selectedPositions?.length) || 
-                    (s.id === 11 && record.komiteUyeleri?.length)
-                  );
-                  return (
-                    <option key={s.id} value={idx} className="text-slate-800">
-                      {s.id}. {s.label} {isAnswered ? '✓' : ''}
-                    </option>
-                  );
-                })}
-              </select>
 
               <button
                 type="button"
@@ -797,7 +927,7 @@ export function ChatAssistant({
       {viewMode === 'stepByStep' && (
         <>
           {/* Messages Scroll Area */}
-          <div className="flex-1 overflow-y-auto p-4 space-y-3.5 bg-slate-50/50">
+          <div className="overflow-y-auto p-3 space-y-2.5 bg-slate-50/50 flex-shrink-0">
             {messages.map((msg) => {
               // If this is a category header banner
               if (msg.categoryHeader) {
@@ -811,7 +941,8 @@ export function ChatAssistant({
               return (
                 <div
                   key={msg.id}
-                  className={`flex flex-col ${msg.type === 'bot' ? 'items-start' : 'items-end'} animate-in fade-in-50 slide-in-from-bottom-1`}
+                  style={{ display: 'none' }}
+                  className={`hidden flex-col ${msg.type === 'bot' ? 'items-start' : 'items-end'} animate-in fade-in-50 slide-in-from-bottom-1`}
                 >
                   {/* Bubble */}
                   <div
@@ -843,9 +974,26 @@ export function ChatAssistant({
                     )}
                     <div dangerouslySetInnerHTML={{ __html: msg.content }} />
 
-                    {/* Interactive Controls Rendered Directly inside current Active Bot Bubble */}
+                    {/* Interactive Controls Rendered Directly inside current Active Bot Bubble as a VERİ GİRİŞİ Downward Dropdown */}
                     {msg.id === messages[messages.length - 1]?.id && msg.type === 'bot' && (
-                      <div className="mt-3 pt-2.5 border-t border-slate-100">
+                      <div className="hidden mt-3 pt-2.5 border-t border-slate-100" style={{ display: 'none' }}>
+                        <button
+                          type="button"
+                          onClick={() => setIsBubbleDataEntryOpen(prev => !prev)}
+                          className="w-full flex items-center justify-between px-3.5 py-2 bg-[#1B4332] hover:bg-[#2D6A4F] text-white text-xs font-extrabold rounded-xl shadow-sm transition-all"
+                        >
+                          <span className="flex items-center gap-2">
+                            <FileEdit className="w-3.5 h-3.5 text-emerald-300" />
+                            <span>VERİ GİRİŞİ</span>
+                            <span className="text-[10px] font-semibold bg-white/15 text-emerald-100 px-2 py-0.5 rounded-md">
+                              {currentStep?.label || 'Seçenekler & Hızlı Giriş'}
+                            </span>
+                          </span>
+                          <ChevronDown className={`w-4 h-4 text-emerald-300 transition-transform duration-200 ${isBubbleDataEntryOpen ? 'rotate-180' : ''}`} />
+                        </button>
+
+                        {isBubbleDataEntryOpen && (
+                          <div className="mt-2.5 p-2.5 bg-slate-50/80 border border-slate-200 rounded-xl animate-in fade-in slide-in-from-top-1">
                         
                         {/* TYPE: Org Selection (10. Soru: Şemsiye Modeli Pozisyon Seçimi) */}
                         {msg.interactiveType === 'orgSelection' && (
@@ -1553,6 +1701,8 @@ export function ChatAssistant({
                           </div>
                         )}
 
+                          </div>
+                        )}
                       </div>
                     )}
                   </div>
@@ -1569,28 +1719,40 @@ export function ChatAssistant({
             <div ref={messagesEndRef} />
           </div>
 
-          {/* Quick Suggestions Strip for Text Questions (1 to 9) */}
+          {/* Quick Suggestions Dropdown Strip for Text Questions (1 to 9, 12-14) */}
           {currentStep && !currentStep.customType && getQuickSuggestions(currentStep.id).length > 0 && (
             <div className="px-3 py-2 bg-emerald-50/60 border-t border-emerald-100 flex flex-col gap-1.5 flex-shrink-0">
-              <span className="text-[10px] font-bold text-emerald-900 flex items-center gap-1">
-                <Sparkles className="w-3 h-3 text-emerald-600" /> Hızlı Örnek Seçenek Butonu:
-              </span>
-              <div className="flex flex-col gap-1 w-full">
-                {getQuickSuggestions(currentStep.id).map((sug, i) => (
-                  <button
-                    key={i}
-                    type="button"
-                    onClick={() => {
-                      setInputValue(sug);
-                      handleTextSubmit(undefined, sug);
-                    }}
-                    className="w-full text-left text-[11px] px-3 py-1.5 bg-white hover:bg-emerald-100 text-slate-700 hover:text-emerald-900 border border-emerald-200 rounded-lg shadow-2xs transition-all font-medium flex items-center justify-between"
-                  >
-                    <span>{sug}</span>
-                    <ArrowRight className="w-3 h-3 text-emerald-600" />
-                  </button>
-                ))}
-              </div>
+              <button
+                type="button"
+                onClick={() => setIsBottomDataEntryOpen(prev => !prev)}
+                className="w-full flex items-center justify-between px-3 py-1.5 bg-[#1B4332] hover:bg-[#2D6A4F] text-white text-xs font-extrabold rounded-xl shadow-xs transition-all"
+              >
+                <span className="flex items-center gap-1.5">
+                  <Sparkles className="w-3.5 h-3.5 text-emerald-300" />
+                  <span>VERİ GİRİŞİ</span>
+                  <span className="text-[10px] font-medium text-emerald-200">(Örnek Seçenek Listesi)</span>
+                </span>
+                <ChevronDown className={`w-3.5 h-3.5 text-emerald-300 transition-transform duration-200 ${isBottomDataEntryOpen ? 'rotate-180' : ''}`} />
+              </button>
+              {isBottomDataEntryOpen && (
+                <div className="flex flex-col gap-1 w-full pt-1 animate-in fade-in slide-in-from-top-1">
+                  {getQuickSuggestions(currentStep.id).map((sug, i) => (
+                    <button
+                      key={i}
+                      type="button"
+                      onClick={() => {
+                        setInputValue(sug);
+                        handleTextSubmit(undefined, sug);
+                        setIsBottomDataEntryOpen(false);
+                      }}
+                      className="w-full text-left text-[11px] px-3 py-1.5 bg-white hover:bg-emerald-100 text-slate-700 hover:text-emerald-900 border border-emerald-200 rounded-lg shadow-2xs transition-all font-medium flex items-center justify-between"
+                    >
+                      <span>{sug}</span>
+                      <ArrowRight className="w-3 h-3 text-emerald-600" />
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
           )}
 
@@ -1607,7 +1769,7 @@ export function ChatAssistant({
             </div>
 
             <button
-              onClick={onOpenFastEditor}
+              onClick={() => onOpenFastEditor('genel')}
               className="flex items-center gap-1 text-emerald-800 hover:underline font-semibold self-start sm:self-auto"
             >
               <Layers className="w-3 h-3" /> Sekmeli Düzenleyici
@@ -1617,16 +1779,50 @@ export function ChatAssistant({
           {/* Input & Action Area */}
           {currentStep?.customType ? (
             <div className="p-3 bg-white border-t border-slate-200 flex-shrink-0 space-y-2">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[11px] font-bold text-slate-700 flex items-center gap-1.5">
-                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                  Adım {currentStep.id} Buton Kontrolü ({currentStep.label})
+              <button
+                type="button"
+                onClick={() => setIsBottomDataEntryOpen(prev => !prev)}
+                className="w-full flex items-center justify-between px-3.5 py-2.5 bg-[#1B4332] hover:bg-[#2D6A4F] text-white text-xs font-extrabold rounded-xl shadow-sm transition-all"
+              >
+                <span className="flex items-center gap-2">
+                  <FileEdit className="w-4 h-4 text-emerald-300" />
+                  <span>VERİ GİRİŞİ</span>
+                  <span className="text-[10px] font-semibold bg-white/15 text-emerald-100 px-2 py-0.5 rounded-md">
+                    Adım {currentStep.id}: {currentStep.label}
+                  </span>
                 </span>
-                <span className="text-[10px] text-slate-400">
-                  Seçimlerinizi yapıp aşağıdaki butonla ilerleyin
-                </span>
-              </div>
+                <ChevronDown className={`w-4 h-4 text-emerald-300 transition-transform duration-200 ${isBottomDataEntryOpen ? 'rotate-180' : ''}`} />
+              </button>
 
+              {!isBottomDataEntryOpen && (
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={handlePrevStep}
+                    disabled={currentStepIndex <= 0}
+                    className="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl flex items-center justify-center gap-1 border border-slate-300 transition-all disabled:opacity-40"
+                  >
+                    <ArrowLeft className="w-3.5 h-3.5" />
+                    <span>Geri</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (currentStep.customType === 'orgSelection') handleSaveOrgSelection();
+                      else if (currentStep.customType === 'committeeSelection') handleSaveCommittee();
+                      else if (currentStep.customType === 'taskSelection') handleSaveTaskSelection();
+                      else if (currentStep.customType === 'multiSelect') handleSaveMultiSelect();
+                    }}
+                    className="flex-1 py-2 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold rounded-xl flex items-center justify-center gap-1.5 shadow-sm transition-all"
+                  >
+                    <Check className="w-3.5 h-3.5 text-emerald-300" />
+                    <span>Mevcut Seçimi Kaydet & Sonraki Soruya İlerle</span>
+                  </button>
+                </div>
+              )}
+
+              {isBottomDataEntryOpen && (
+                <div className="pt-1 animate-in fade-in slide-in-from-top-2">
               {/* Step specific bottom bar buttons */}
               {currentStep.customType === 'orgSelection' && (
                 <div className="flex flex-col gap-2 w-full">
@@ -2225,6 +2421,8 @@ export function ChatAssistant({
                   )}
                 </div>
               )}
+                </div>
+              )}
             </div>
           ) : (
             <form onSubmit={handleTextSubmit} className="p-3 bg-white border-t border-slate-200 flex flex-col gap-2 flex-shrink-0">
@@ -2368,24 +2566,60 @@ export function ChatAssistant({
                       />
                       {getQuickSuggestions(step.id).length > 0 && (
                         <div className="flex flex-col gap-1 pt-0.5">
-                          <span className="text-[10px] text-slate-500 font-bold">Örnek Seçenek Butonu:</span>
-                          <div className="flex flex-col gap-1 w-full">
-                            {getQuickSuggestions(step.id).map((sug, i) => (
-                              <button
-                                key={i}
-                                type="button"
-                                onClick={() => onUpdateRecord({ [step.key]: sug })}
-                                className="w-full text-left text-[11px] px-3 py-1.5 bg-slate-100 hover:bg-emerald-50 text-slate-700 hover:text-emerald-900 border border-slate-200 rounded-lg transition-all flex items-center justify-between"
-                              >
-                                <span>{sug}</span>
-                                <ArrowRight className="w-3 h-3 text-slate-400" />
-                              </button>
-                            ))}
-                          </div>
+                          <button
+                            type="button"
+                            onClick={() => toggleQuestionDropdown(step.id)}
+                            className="w-full flex items-center justify-between px-3 py-1.5 bg-[#1B4332] hover:bg-[#2D6A4F] text-white text-[11px] font-extrabold rounded-lg transition-all"
+                          >
+                            <span className="flex items-center gap-1.5">
+                              <FileEdit className="w-3 h-3 text-emerald-300" />
+                              <span>VERİ GİRİŞİ (Örnek Seçenekler)</span>
+                            </span>
+                            <ChevronDown className={`w-3.5 h-3.5 text-emerald-300 transition-transform ${openQuestionDropdowns[step.id] ? 'rotate-180' : ''}`} />
+                          </button>
+                          {openQuestionDropdowns[step.id] && (
+                            <div className="flex flex-col gap-1 w-full pt-1">
+                              {getQuickSuggestions(step.id).map((sug, i) => (
+                                <button
+                                  key={i}
+                                  type="button"
+                                  onClick={() => {
+                                    onUpdateRecord({ [step.key]: sug });
+                                    toggleQuestionDropdown(step.id);
+                                  }}
+                                  className="w-full text-left text-[11px] px-3 py-1.5 bg-slate-100 hover:bg-emerald-50 text-slate-700 hover:text-emerald-900 border border-slate-200 rounded-lg transition-all flex items-center justify-between"
+                                >
+                                  <span>{sug}</span>
+                                  <ArrowRight className="w-3 h-3 text-slate-400" />
+                                </button>
+                              ))}
+                            </div>
+                          )}
                         </div>
                       )}
                     </div>
                   )}
+
+                  {/* Custom Interactive Questions Wrapped in VERİ GİRİŞİ Downward Dropdown */}
+                  {step.customType && (
+                    <div className="space-y-2 pt-1">
+                      <button
+                        type="button"
+                        onClick={() => toggleQuestionDropdown(step.id)}
+                        className="w-full flex items-center justify-between px-3.5 py-2 bg-[#1B4332] hover:bg-[#2D6A4F] text-white text-xs font-extrabold rounded-xl shadow-xs transition-all"
+                      >
+                        <span className="flex items-center gap-2">
+                          <FileEdit className="w-3.5 h-3.5 text-emerald-300" />
+                          <span>VERİ GİRİŞİ</span>
+                          <span className="text-[10px] font-semibold bg-white/15 text-emerald-100 px-2 py-0.5 rounded-md">
+                            {step.label} Seçeneklerini Aç / Düzenle
+                          </span>
+                        </span>
+                        <ChevronDown className={`w-4 h-4 text-emerald-300 transition-transform duration-200 ${openQuestionDropdowns[step.id] ? 'rotate-180' : ''}`} />
+                      </button>
+
+                      {openQuestionDropdowns[step.id] && (
+                        <div className="p-2.5 bg-slate-50/70 border border-slate-200 rounded-xl animate-in fade-in slide-in-from-top-1">
 
                   {/* Org Selection (Step 10) */}
                   {step.customType === 'orgSelection' && (
@@ -2636,6 +2870,10 @@ export function ChatAssistant({
                               </button>
                             );
                           })}
+                        </div>
+                      )}
+                    </div>
+                  )}
                         </div>
                       )}
                     </div>
